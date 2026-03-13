@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Maintenance Manager</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="DevMaintain">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a2e;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        header h1 { font-size: 1.3rem; font-weight: 600; }
+
+        .main-container {
+            display: flex;
+            gap: 16px;
+            padding: 16px;
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        /* ---- FORM PANEL ---- */
+        .form-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            width: 340px;
+            min-width: 340px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            height: fit-content;
+        }
+
+        .form-panel-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e8edf5;
+        }
+        .form-panel-title h2 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        /* Settings gear button */
+        .btn-settings {
+            width: 30px; height: 30px;
+            border-radius: 7px;
+            border: 1.5px solid #e0e7ef;
+            background: #f8fafc;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+            transition: all 0.18s;
+            color: #6b7280;
+            flex-shrink: 0;
+        }
+        .btn-settings:hover {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: white;
+            transform: rotate(30deg);
+        }
+
+        .form-group { margin-bottom: 12px; }
+
+        .form-group label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 11px;
+            border: 1.5px solid #e0e7ef;
+            border-radius: 7px;
+            font-size: 0.855rem;
+            color: #1a1a2e;
+            background: #f8fafc;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+        .form-group textarea { resize: vertical; min-height: 64px; }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .btn {
+            padding: 9px 12px;
+            border: none;
+            border-radius: 7px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s;
+            display: flex; align-items: center; justify-content: center;
+            gap: 5px;
+            font-family: inherit;
+        }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+
+        .btn-save   { background: #10b981; color: white; }
+        .btn-update { background: #3b82f6; color: white; }
+        .btn-delete { background: #ef4444; color: white; }
+        .btn-clear  { background: #f3f4f6; color: #6b7280; border: 1.5px solid #e0e7ef; }
+        .btn-save:not(:disabled):hover   { background: #059669; }
+        .btn-update:not(:disabled):hover { background: #2563eb; }
+        .btn-delete:not(:disabled):hover { background: #dc2626; }
+        .btn-clear:hover { background: #e5e7eb; }
+
+        /* ---- TREE PANEL ---- */
+        .tree-panel {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tree-header {
+            padding: 14px 18px;
+            border-bottom: 2px solid #e8edf5;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .tree-header h2 { font-size: 0.95rem; font-weight: 700; color: #1a1a2e; }
+        .record-count {
+            background: #3b82f6; color: white;
+            font-size: 0.72rem; font-weight: 700;
+            padding: 2px 9px; border-radius: 20px;
+        }
+
+        .tree-toolbar {
+            padding: 8px 14px;
+            border-bottom: 1px solid #e8edf5;
+            display: flex; gap: 7px; align-items: center;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+        .tree-search {
+            flex: 1;
+            padding: 6px 11px;
+            border: 1.5px solid #e0e7ef;
+            border-radius: 6px;
+            font-size: 0.83rem;
+            font-family: inherit;
+        }
+        .tree-search:focus { outline: none; border-color: #3b82f6; }
+
+        .btn-toolbar {
+            padding: 6px 11px;
+            border: 1.5px solid #e0e7ef;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            background: white;
+            color: #6b7280;
+            font-weight: 600;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+        .btn-toolbar:hover { background: #3b82f6; color: white; border-color: #3b82f6; }
+
+        .tree-container { overflow-y: auto; flex: 1; }
+
+        .tree-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+            display: none;
+        }
+        .tree-table thead th {
+            padding: 9px 13px;
+            text-align: left;
+            background: #f1f5f9;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-bottom: 1px solid #e0e7ef;
+            position: sticky; top: 0; z-index: 10;
+        }
+
+        .tree-site-row { background: #eef2ff; cursor: pointer; user-select: none; }
+        .tree-site-row:hover { background: #e0e7ff; }
+        .tree-site-row td { padding: 8px 13px; font-weight: 700; color: #3730a3; border-bottom: 1px solid #e0e7ef; }
+
+        .tree-hwtype-row { background: #f0fdf4; cursor: pointer; user-select: none; }
+        .tree-hwtype-row:hover { background: #dcfce7; }
+        .tree-hwtype-row td { padding: 7px 13px; font-weight: 600; color: #166534; border-bottom: 1px solid #e0e7ef; }
+
+        .tree-data-row { cursor: pointer; transition: background 0.12s; }
+        .tree-data-row:hover { background: #f0f7ff; }
+        .tree-data-row.selected { background: #dbeafe; }
+        .tree-data-row td { padding: 7px 13px; border-bottom: 1px solid #f0f0f0; color: #374151; }
+
+        .toggle-icon {
+            display: inline-block;
+            width: 16px; height: 16px; line-height: 16px;
+            text-align: center; border-radius: 3px;
+            margin-right: 6px; font-size: 0.65rem;
+            background: rgba(0,0,0,0.08);
+        }
+        .ind1 { padding-left: 28px !important; }
+        .ind2 { padding-left: 52px !important; }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px; border-radius: 12px;
+            font-size: 0.7rem; font-weight: 700; white-space: nowrap;
+        }
+        .badge-active         { background: #dcfce7; color: #166534; }
+        .badge-inactive       { background: #f3f4f6; color: #6b7280; }
+        .badge-maintenance    { background: #fef3c7; color: #92400e; }
+        .badge-decommissioned { background: #fee2e2; color: #991b1b; }
+        .badge-pending        { background: #ede9fe; color: #5b21b6; }
+
+        .empty-state { padding: 60px 20px; text-align: center; color: #9ca3af; }
+        .empty-icon  { font-size: 3rem; margin-bottom: 10px; }
+        .empty-state p { font-size: 0.88rem; }
+
+        /* ---- SETTINGS MODAL ---- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(2px);
+        }
+        .modal-overlay.open { display: flex; }
+
+        .modal {
+            background: white;
+            border-radius: 14px;
+            width: 480px;
+            max-width: 95vw;
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+            animation: modalIn 0.22s ease;
+        }
+        @keyframes modalIn { from { transform: scale(0.93); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .modal-header {
+            padding: 18px 20px 14px;
+            border-bottom: 2px solid #e8edf5;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .modal-header h3 {
+            font-size: 1rem; font-weight: 700; color: #1a1a2e;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .modal-close {
+            width: 28px; height: 28px;
+            border: none; background: #f3f4f6;
+            border-radius: 6px; cursor: pointer;
+            font-size: 1rem; color: #6b7280;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s;
+        }
+        .modal-close:hover { background: #fee2e2; color: #ef4444; }
+
+        /* Tabs */
+        .modal-tabs {
+            display: flex;
+            border-bottom: 1px solid #e8edf5;
+            padding: 0 16px;
+            background: #f8fafc;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+        .modal-tab {
+            padding: 9px 14px;
+            font-size: 0.8rem; font-weight: 600;
+            color: #6b7280;
+            cursor: pointer;
+            border-bottom: 2.5px solid transparent;
+            margin-bottom: -1px;
+            transition: all 0.15s;
+            white-space: nowrap;
+            font-family: inherit;
+            background: none; border-top: none; border-left: none; border-right: none;
+        }
+        .modal-tab:hover { color: #3b82f6; }
+        .modal-tab.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+
+        .modal-body {
+            padding: 16px 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* Add new value row */
+        .add-row {
+            display: flex; gap: 8px; margin-bottom: 14px;
+        }
+        .add-row input {
+            flex: 1;
+            padding: 8px 11px;
+            border: 1.5px solid #e0e7ef;
+            border-radius: 7px;
+            font-size: 0.855rem;
+            font-family: inherit;
+            color: #1a1a2e;
+            background: #f8fafc;
+        }
+        .add-row input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+        .btn-add {
+            padding: 8px 16px;
+            background: #3b82f6; color: white;
+            border: none; border-radius: 7px;
+            font-size: 0.82rem; font-weight: 700;
+            cursor: pointer; font-family: inherit;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .btn-add:hover { background: #2563eb; }
+
+        /* Options list */
+        .opts-list {
+            display: flex; flex-direction: column; gap: 5px;
+        }
+        .opt-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border: 1.5px solid #e0e7ef;
+            border-radius: 7px;
+            font-size: 0.855rem;
+            color: #374151;
+            transition: background 0.12s;
+        }
+        .opt-item:hover { background: #f0f7ff; border-color: #bfdbfe; }
+        .opt-item span { flex: 1; }
+        .btn-opt-del {
+            width: 22px; height: 22px;
+            border: none; background: none;
+            color: #cbd5e1; cursor: pointer;
+            font-size: 1rem;
+            border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s;
+            flex-shrink: 0;
+        }
+        .btn-opt-del:hover { background: #fee2e2; color: #ef4444; }
+
+        .opts-empty {
+            text-align: center; padding: 24px 0;
+            color: #9ca3af; font-size: 0.83rem;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 22px; right: 22px;
+            padding: 11px 18px;
+            border-radius: 8px;
+            color: white;
+            font-size: 0.855rem; font-weight: 600;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 1000;
+            display: flex; align-items: center; gap: 7px;
+            animation: slideIn 0.3s ease;
+        }
+        .toast-success { background: #10b981; }
+        .toast-error   { background: #ef4444; }
+        .toast-info    { background: #3b82f6; }
+
+        @keyframes slideIn  { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(110%); opacity: 0; } }
+
+        @media (max-width: 860px) {
+            .main-container { flex-direction: column; }
+            .form-panel { width: 100%; min-width: unset; }
+        }
+
+        /* ---- INSTALL BANNER ---- */
+        .install-banner {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a2e;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+            z-index: 900;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.875rem;
+            white-space: nowrap;
+            animation: slideUp 0.3s ease;
+        }
+        .install-banner.show { display: flex; }
+        .install-banner strong { font-weight: 700; }
+        .install-banner .btn-install {
+            padding: 7px 18px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s;
+        }
+        .install-banner .btn-install:hover { background: #2563eb; }
+        .install-banner .btn-dismiss {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 2px 4px;
+            line-height: 1;
+        }
+        .install-banner .btn-dismiss:hover { color: white; }
+
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(80px); opacity: 0; }
+            to   { transform: translateX(-50%) translateY(0);    opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <span style="font-size:1.4rem">⚙️</span>
+    <h1>Device Maintenance Manager</h1>
+    <span id="pwaStatus" style="margin-left:auto;font-size:0.72rem;opacity:0.6;font-weight:400"></span>
+</header>
+
+<!-- Install Banner -->
+<div class="install-banner" id="installBanner">
+    <span>📲 <strong>Install</strong> this app on your device for quick access</span>
+    <button class="btn-install" id="btnInstall">Install App</button>
+    <button class="btn-dismiss" onclick="dismissInstall()" title="Dismiss">✕</button>
+</div>
+
+<div class="main-container">
+
+    <!-- LEFT: Form -->
+    <div class="form-panel">
+        <div class="form-panel-title">
+            <h2>📋 Node Detail</h2>
+            <button class="btn-settings" onclick="openSettings()" title="Manage dropdown options">⚙</button>
+        </div>
+
+        <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="fDate">
+        </div>
+        <div class="form-group">
+            <label>Site Name</label>
+            <select id="fSite"><option value="">-- Select Site --</option></select>
+        </div>
+        <div class="form-group">
+            <label>HW Type</label>
+            <select id="fHwType"><option value="">-- Select Type --</option></select>
+        </div>
+        <div class="form-group">
+            <label>HW Version</label>
+            <select id="fHwVer"><option value="">-- Select Version --</option></select>
+        </div>
+        <div class="form-group">
+            <label>Node ID</label>
+            <input type="text" id="fNodeId" placeholder="e.g. NODE-001">
+        </div>
+        <div class="form-group">
+            <label>Status</label>
+            <select id="fStatus"><option value="">-- Select Status --</option></select>
+        </div>
+        <div class="form-group">
+            <label>Remarks</label>
+            <textarea id="fRemarks" placeholder="Enter remarks..."></textarea>
+        </div>
+
+        <div class="button-group">
+            <button class="btn btn-save"   onclick="saveRecord()">💾 Save</button>
+            <button class="btn btn-update" onclick="updateRecord()" id="btnUpdate" disabled>✏️ Update</button>
+            <button class="btn btn-delete" onclick="deleteRecord()" id="btnDelete" disabled>🗑️ Delete</button>
+            <button class="btn btn-clear"  onclick="clearForm()">✕ Clear</button>
+        </div>
+    </div>
+
+    <!-- RIGHT: Tree View -->
+    <div class="tree-panel">
+        <div class="tree-header">
+            <h2>🌲 Node Tree View</h2>
+            <span class="record-count" id="recCount">0</span>
+        </div>
+        <div class="tree-toolbar">
+            <input type="text" class="tree-search" id="searchBox" placeholder="🔍  Search nodes..." oninput="renderTree()">
+            <button class="btn-toolbar" onclick="expandAll()">Expand All</button>
+            <button class="btn-toolbar" onclick="collapseAll()">Collapse All</button>
+        </div>
+        <div class="tree-container">
+            <table class="tree-table" id="treeTable">
+                <thead>
+                    <tr>
+                        <th style="min-width:160px">Node ID</th>
+                        <th style="min-width:95px">Date</th>
+                        <th style="min-width:110px">Site Name</th>
+                        <th style="min-width:110px">HW Type</th>
+                        <th style="min-width:90px">HW Version</th>
+                        <th style="min-width:110px">Status</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody id="treeBody"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState">
+                <div class="empty-icon">📭</div>
+                <p>No records yet. Fill the form and click <strong>Save</strong> to add a node.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal" onclick="onOverlayClick(event)">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>⚙ Dropdown Settings</h3>
+            <button class="modal-close" onclick="closeSettings()">✕</button>
+        </div>
+
+        <div class="modal-tabs">
+            <button class="modal-tab active" onclick="switchTab('sites',this)">📍 Site Name</button>
+            <button class="modal-tab" onclick="switchTab('hwTypes',this)">🔧 HW Type</button>
+            <button class="modal-tab" onclick="switchTab('hwVersions',this)">🏷 HW Version</button>
+            <button class="modal-tab" onclick="switchTab('statuses',this)">🔘 Status</button>
+        </div>
+
+        <div class="modal-body">
+            <!-- Site Name -->
+            <div class="tab-panel active" id="tab-sites">
+                <div class="add-row">
+                    <input type="text" id="inp-sites" placeholder="Enter site name..." onkeydown="onAddKey(event,'sites')">
+                    <button class="btn-add" onclick="addOption('sites')">+ Add</button>
+                </div>
+                <div class="opts-list" id="list-sites"></div>
+            </div>
+
+            <!-- HW Type -->
+            <div class="tab-panel" id="tab-hwTypes">
+                <div class="add-row">
+                    <input type="text" id="inp-hwTypes" placeholder="Enter HW type..." onkeydown="onAddKey(event,'hwTypes')">
+                    <button class="btn-add" onclick="addOption('hwTypes')">+ Add</button>
+                </div>
+                <div class="opts-list" id="list-hwTypes"></div>
+            </div>
+
+            <!-- HW Version -->
+            <div class="tab-panel" id="tab-hwVersions">
+                <div class="add-row">
+                    <input type="text" id="inp-hwVersions" placeholder="Enter HW version..." onkeydown="onAddKey(event,'hwVersions')">
+                    <button class="btn-add" onclick="addOption('hwVersions')">+ Add</button>
+                </div>
+                <div class="opts-list" id="list-hwVersions"></div>
+            </div>
+
+            <!-- Status -->
+            <div class="tab-panel" id="tab-statuses">
+                <div class="add-row">
+                    <input type="text" id="inp-statuses" placeholder="Enter status..." onkeydown="onAddKey(event,'statuses')">
+                    <button class="btn-add" onclick="addOption('statuses')">+ Add</button>
+                </div>
+                <div class="opts-list" id="list-statuses"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ── Default options ─────────────────────────────────────
+    const DEFAULTS = {
+        sites:      ['Site Alpha','Site Beta','Site Gamma','Site Delta','Site Epsilon'],
+        hwTypes:    ['Router','Switch','Server','Firewall','Access Point','Load Balancer'],
+        hwVersions: ['v1.0','v1.1','v1.2','v2.0','v2.1','v3.0'],
+        statuses:   ['Active','Inactive','Maintenance','Decommissioned','Pending'],
+    };
+
+    // ── State ───────────────────────────────────────────────
+    let records   = JSON.parse(localStorage.getItem('devMaint_v1')   || '[]');
+    let options   = JSON.parse(localStorage.getItem('devMaint_opts') || 'null') || deepClone(DEFAULTS);
+    let selectedId = null;
+    let exSites   = {};
+    let exTypes   = {};
+    let activeTab = 'sites';
+
+    function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+
+    // ── Init ────────────────────────────────────────────────
+    document.getElementById('fDate').valueAsDate = new Date();
+    populateDropdowns();
+    renderTree();
+
+    // ── PWA: Service Worker + Install Prompt ─────────────────
+    let deferredInstallPrompt = null;
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => {
+                console.log('[SW] Registered:', reg.scope);
+                document.getElementById('pwaStatus').textContent = '● Offline Ready';
+            })
+            .catch(err => console.warn('[SW] Registration failed:', err));
+    }
+
+    // Capture the browser's native install prompt
+    window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        document.getElementById('installBanner').classList.add('show');
+    });
+
+    document.getElementById('btnInstall').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+            document.getElementById('installBanner').classList.remove('show');
+            document.getElementById('pwaStatus').textContent = '✓ Installed';
+            toast('App installed successfully!', 'success');
+        }
+        deferredInstallPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+        document.getElementById('installBanner').classList.remove('show');
+        document.getElementById('pwaStatus').textContent = '✓ Installed';
+    });
+
+    function dismissInstall() {
+        document.getElementById('installBanner').classList.remove('show');
+        deferredInstallPrompt = null;
+    }
+
+    // ── Dropdown population ─────────────────────────────────
+    function populateDropdowns() {
+        fillSelect('fSite',    options.sites,      '-- Select Site --');
+        fillSelect('fHwType',  options.hwTypes,    '-- Select Type --');
+        fillSelect('fHwVer',   options.hwVersions, '-- Select Version --');
+        fillSelect('fStatus',  options.statuses,   '-- Select Status --');
+    }
+
+    function fillSelect(id, arr, placeholder) {
+        const sel = document.getElementById(id);
+        const cur = sel.value;
+        sel.innerHTML = `<option value="">${placeholder}</option>`;
+        arr.forEach(v => {
+            const o = document.createElement('option');
+            o.value = o.textContent = v;
+            sel.appendChild(o);
+        });
+        // Restore previous selection if still valid
+        if (arr.includes(cur)) sel.value = cur;
+    }
+
+    function persistOptions() {
+        localStorage.setItem('devMaint_opts', JSON.stringify(options));
+    }
+
+    // ── Settings Modal ──────────────────────────────────────
+    function openSettings() {
+        renderAllLists();
+        document.getElementById('settingsModal').classList.add('open');
+        // Focus the active tab's input
+        setTimeout(() => document.getElementById('inp-' + activeTab)?.focus(), 100);
+    }
+
+    function closeSettings() {
+        document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function onOverlayClick(e) {
+        if (e.target === document.getElementById('settingsModal')) closeSettings();
+    }
+
+    function switchTab(key, btn) {
+        activeTab = key;
+        document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + key).classList.add('active');
+        setTimeout(() => document.getElementById('inp-' + key)?.focus(), 50);
+    }
+
+    function onAddKey(e, key) {
+        if (e.key === 'Enter') addOption(key);
+    }
+
+    function addOption(key) {
+        const inp = document.getElementById('inp-' + key);
+        const val = inp.value.trim();
+        if (!val) { inp.focus(); return; }
+        if (options[key].includes(val)) {
+            toast('Value already exists.', 'error'); return;
+        }
+        options[key].push(val);
+        persistOptions();
+        populateDropdowns();
+        renderList(key);
+        inp.value = '';
+        inp.focus();
+        toast(`"${val}" added.`, 'success');
+    }
+
+    function deleteOptionByIndex(key, idx) {
+        const arr = options[key];
+        if (idx < 0 || idx >= arr.length) return;
+        const val = arr[idx];
+
+        const usedIn = {
+            sites:      r => r.siteName,
+            hwTypes:    r => r.hwType,
+            hwVersions: r => r.hwVersion,
+            statuses:   r => r.status,
+        };
+        const inUse = records.some(r => usedIn[key](r) === val);
+        if (inUse && !confirm('"' + val + '" is used in existing records.\nDelete it from the list anyway?')) return;
+
+        options[key].splice(idx, 1);
+        persistOptions();
+        populateDropdowns();
+        renderList(key);
+        toast('"' + val + '" removed.', 'info');
+    }
+
+    function renderList(key) {
+        const container = document.getElementById('list-' + key);
+        const arr = options[key];
+        if (!arr.length) {
+            container.innerHTML = '<div class="opts-empty">No values yet. Add one above.</div>';
+            return;
+        }
+        // Use numeric index in onclick — no string escaping issues at all
+        container.innerHTML = arr.map((v, i) => `
+            <div class="opt-item">
+                <span>${esc(v)}</span>
+                <button class="btn-opt-del" onclick="deleteOptionByIndex('${key}',${i})" title="Remove">✕</button>
+            </div>
+        `).join('');
+    }
+
+    function renderAllLists() {
+        Object.keys(DEFAULTS).forEach(k => renderList(k));
+    }
+
+    // ── CRUD ────────────────────────────────────────────────
+    function saveRecord() {
+        const d = getForm();
+        if (!validate(d)) return;
+        if (records.some(r => r.nodeId === d.nodeId)) {
+            toast('Node ID already exists. Use Update to modify.', 'error'); return;
+        }
+        d.id = Date.now().toString();
+        records.push(d);
+        persist(); renderTree();
+        toast('Record saved successfully!', 'success');
+    }
+
+    function updateRecord() {
+        if (!selectedId) return;
+        const d = getForm();
+        if (!validate(d)) return;
+        if (records.some(r => r.nodeId === d.nodeId && r.id !== selectedId)) {
+            toast('Another record with this Node ID exists.', 'error'); return;
+        }
+        const i = records.findIndex(r => r.id === selectedId);
+        if (i !== -1) {
+            records[i] = { ...records[i], ...d };
+            persist(); renderTree(); selectRow(selectedId);
+            toast('Record updated.', 'info');
+        }
+    }
+
+    function deleteRecord() {
+        if (!selectedId) return;
+        if (!confirm('Delete this record?')) return;
+        records = records.filter(r => r.id !== selectedId);
+        persist(); clearForm(); renderTree();
+        toast('Record deleted.', 'error');
+    }
+
+    function clearForm() {
+        document.getElementById('fDate').valueAsDate = new Date();
+        ['fSite','fHwType','fHwVer','fStatus'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('fNodeId').value  = '';
+        document.getElementById('fRemarks').value = '';
+        selectedId = null;
+        document.getElementById('btnUpdate').disabled = true;
+        document.getElementById('btnDelete').disabled = true;
+        document.querySelectorAll('.tree-data-row.selected').forEach(r => r.classList.remove('selected'));
+    }
+
+    // ── Form helpers ────────────────────────────────────────
+    function getForm() {
+        return {
+            date:      document.getElementById('fDate').value,
+            siteName:  document.getElementById('fSite').value,
+            hwType:    document.getElementById('fHwType').value,
+            hwVersion: document.getElementById('fHwVer').value,
+            nodeId:    document.getElementById('fNodeId').value.trim(),
+            status:    document.getElementById('fStatus').value,
+            remarks:   document.getElementById('fRemarks').value.trim(),
+        };
+    }
+
+    function validate(d) {
+        if (!d.siteName)  { toast('Please select a Site Name.', 'error');   return false; }
+        if (!d.hwType)    { toast('Please select an HW Type.', 'error');    return false; }
+        if (!d.hwVersion) { toast('Please select an HW Version.', 'error'); return false; }
+        if (!d.nodeId)    { toast('Please enter a Node ID.', 'error');      return false; }
+        if (!d.status)    { toast('Please select a Status.', 'error');      return false; }
+        return true;
+    }
+
+    function fillForm(r) {
+        document.getElementById('fDate').value     = r.date;
+        document.getElementById('fSite').value     = r.siteName;
+        document.getElementById('fHwType').value   = r.hwType;
+        document.getElementById('fHwVer').value    = r.hwVersion;
+        document.getElementById('fNodeId').value   = r.nodeId;
+        document.getElementById('fStatus').value   = r.status;
+        document.getElementById('fRemarks').value  = r.remarks;
+    }
+
+    function selectRow(id) {
+        selectedId = id;
+        document.getElementById('btnUpdate').disabled = false;
+        document.getElementById('btnDelete').disabled = false;
+        document.querySelectorAll('.tree-data-row').forEach(r => r.classList.remove('selected'));
+        const el = document.querySelector(`.tree-data-row[data-id="${id}"]`);
+        if (el) el.classList.add('selected');
+    }
+
+    // ── Persistence ─────────────────────────────────────────
+    function persist() {
+        localStorage.setItem('devMaint_v1', JSON.stringify(records));
+    }
+
+    // ── Tree Rendering ───────────────────────────────────────
+    function renderTree() {
+        const q     = document.getElementById('searchBox').value.toLowerCase();
+        const body  = document.getElementById('treeBody');
+        const empty = document.getElementById('emptyState');
+        const table = document.getElementById('treeTable');
+
+        let src = q
+            ? records.filter(r =>
+                r.nodeId.toLowerCase().includes(q)   ||
+                r.siteName.toLowerCase().includes(q) ||
+                r.hwType.toLowerCase().includes(q)   ||
+                r.status.toLowerCase().includes(q)   ||
+                r.remarks.toLowerCase().includes(q))
+            : records;
+
+        document.getElementById('recCount').textContent = records.length;
+
+        if (src.length === 0) {
+            body.innerHTML = '';
+            table.style.display = 'none';
+            empty.style.display = 'block';
+            return;
+        }
+
+        table.style.display = 'table';
+        empty.style.display = 'none';
+
+        const grp = {};
+        src.forEach(r => {
+            grp[r.siteName] = grp[r.siteName] || {};
+            grp[r.siteName][r.hwType] = grp[r.siteName][r.hwType] || [];
+            grp[r.siteName][r.hwType].push(r);
+        });
+
+        let html = '';
+
+        Object.keys(grp).sort().forEach(site => {
+            const siteExp = exSites[site] !== false;
+            const siteCnt = Object.values(grp[site]).reduce((s, a) => s + a.length, 0);
+
+            html += `<tr class="tree-site-row" onclick="toggleSite(${JSON.stringify(site)})">
+                <td colspan="7">
+                    <span class="toggle-icon">${siteExp ? '▼' : '▶'}</span>
+                    📍 ${esc(site)}
+                    <span style="font-size:.72rem;font-weight:400;color:#6366f1;margin-left:8px">(${siteCnt} node${siteCnt>1?'s':''})</span>
+                </td>
+            </tr>`;
+
+            if (!siteExp) return;
+
+            Object.keys(grp[site]).sort().forEach(hw => {
+                const key   = site + '::' + hw;
+                const hwExp = exTypes[key] !== false;
+                const hwCnt = grp[site][hw].length;
+
+                html += `<tr class="tree-hwtype-row" onclick="toggleType(${JSON.stringify(key)})">
+                    <td class="ind1" colspan="7">
+                        <span class="toggle-icon">${hwExp ? '▼' : '▶'}</span>
+                        🔧 ${esc(hw)}
+                        <span style="font-size:.72rem;font-weight:400;color:#6b7280;margin-left:8px">(${hwCnt})</span>
+                    </td>
+                </tr>`;
+
+                if (!hwExp) return;
+
+                grp[site][hw].forEach(r => {
+                    html += `<tr class="tree-data-row${r.id===selectedId?' selected':''}"
+                                data-id="${r.id}" onclick="onRowClick('${r.id}')">
+                        <td class="ind2">🔹 ${esc(r.nodeId)}</td>
+                        <td>${esc(r.date)}</td>
+                        <td>${esc(r.siteName)}</td>
+                        <td>${esc(r.hwType)}</td>
+                        <td>${esc(r.hwVersion)}</td>
+                        <td>${badge(r.status)}</td>
+                        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                            title="${esc(r.remarks)}">${esc(r.remarks)||'—'}</td>
+                    </tr>`;
+                });
+            });
+        });
+
+        body.innerHTML = html;
+    }
+
+    function onRowClick(id) {
+        const r = records.find(x => x.id === id);
+        if (r) { fillForm(r); selectRow(id); }
+    }
+
+    function toggleSite(k) { exSites[k] = exSites[k] !== false ? false : true; renderTree(); }
+    function toggleType(k) { exTypes[k] = exTypes[k] !== false ? false : true; renderTree(); }
+
+    function expandAll()  { exSites = {}; exTypes = {}; renderTree(); }
+    function collapseAll() {
+        records.forEach(r => {
+            exSites[r.siteName] = false;
+            exTypes[r.siteName + '::' + r.hwType] = false;
+        });
+        renderTree();
+    }
+
+    // ── Helpers ──────────────────────────────────────────────
+    function badge(s) {
+        const map = {
+            'Active':'badge-active','Inactive':'badge-inactive',
+            'Maintenance':'badge-maintenance','Decommissioned':'badge-decommissioned','Pending':'badge-pending',
+        };
+        return `<span class="badge ${map[s]||''}">${esc(s)}</span>`;
+    }
+
+    function esc(s) {
+        if (!s) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function toast(msg, type='info') {
+        const icons = { success:'✅', error:'❌', info:'ℹ️' };
+        const el = document.createElement('div');
+        el.className = `toast toast-${type}`;
+        el.innerHTML = `${icons[type]} ${msg}`;
+        document.body.appendChild(el);
+        setTimeout(() => {
+            el.style.animation = 'slideOut 0.3s ease forwards';
+            setTimeout(() => el.remove(), 310);
+        }, 2800);
+    }
+</script>
+</body>
+</html>
